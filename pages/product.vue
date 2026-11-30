@@ -171,6 +171,7 @@ export default {
       fullUser: false,
       isTimeRegister: false,
       UserPrice: '',
+      productLoadRequestId: 0,
     }
   },
   methods: {
@@ -299,115 +300,160 @@ export default {
         alert('حذف پیشنهاد با خطا مواجه شد')
       }
     },
-  },
-  async mounted() {
-    try {
-      const productResponse = await fetch(
-        `${process.env.server_URL}/api/product?id=${this.$route.query.id}`
-      )
-      if (productResponse.status === 404) {
-        alert('آگهی موردنظر پیدا نشد')
-        return
-      }
-      if (!productResponse.ok) {
-        throw new Error(`Product request failed with HTTP ${productResponse.status}`)
-      }
-      const product = await productResponse.json()
-      if (
-        !product ||
-        typeof product !== 'object' ||
-        Array.isArray(product) ||
-        !Array.isArray(product.imgs) ||
-        !Array.isArray(product.options) ||
-        !Array.isArray(product.registrations)
-      ) {
-        throw new Error('Product response had an invalid shape')
-      }
-      this.item = product
 
-      const categoryResponse = await fetch(
-        `${process.env.server_URL}/api/category?id=${this.item.category_id}`
-      )
-      if (!categoryResponse.ok) {
-        throw new Error(`Category request failed with HTTP ${categoryResponse.status}`)
-      }
-      this.catergory = await categoryResponse.json()
+    async loadProduct() {
+      const requestId = ++this.productLoadRequestId
+      const productId = this.$route.query.id
+      const isCurrentRequest = () => requestId === this.productLoadRequestId
 
-      const authResponse = await fetch(`${process.env.server_URL}/account/isUser`, {
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-      })
-      if (authResponse.status === 401) {
-        this.myuser = ''
-      } else if (!authResponse.ok) {
-        throw new Error(`Session request failed with HTTP ${authResponse.status}`)
-      } else {
-        this.myuser = await authResponse.json()
-      }
+      this.item = ''
+      this.catergory = ''
+      this.FirstImgMain = ''
+      this.SecondImgMain = ''
+      this.myuser = ''
+      this.userRegiter = false
+      this.cat = []
+      this.isTimeRegister = false
+      this.UserPrice = ''
 
-      this.FirstImgMain =
-        this.item.imgs.length > 0 ? this.item.imgs[0] : this.default_no_photo
-
-      const visitedCategoryIds = new Set()
-      const loadCategoryParents = async (categoryId) => {
-        if (visitedCategoryIds.has(categoryId)) {
-          throw new Error('Category hierarchy contains a cycle')
-        }
-        visitedCategoryIds.add(categoryId)
-
-        const response = await fetch(
-          `${process.env.server_URL}/api/category?id=${categoryId}`
+      try {
+        const productResponse = await fetch(
+          `${process.env.server_URL}/api/product?id=${productId}`
         )
-        if (!response.ok) {
-          throw new Error(`Category parent request failed with HTTP ${response.status}`)
+        if (!isCurrentRequest()) return
+        if (productResponse.status === 404) {
+          alert('آگهی موردنظر پیدا نشد')
+          return
         }
-        const category = await response.json()
-        this.cat.push(category)
-        if (category.parent != 0) {
-          await loadCategoryParents(category.parent)
+        if (!productResponse.ok) {
+          throw new Error(`Product request failed with HTTP ${productResponse.status}`)
+        }
+        const product = await productResponse.json()
+        if (!isCurrentRequest()) return
+        if (
+          !product ||
+          typeof product !== 'object' ||
+          Array.isArray(product) ||
+          !Array.isArray(product.imgs) ||
+          !Array.isArray(product.options) ||
+          !Array.isArray(product.registrations)
+        ) {
+          throw new Error('Product response had an invalid shape')
+        }
+        this.item = product
+
+        const categoryResponse = await fetch(
+          `${process.env.server_URL}/api/category?id=${product.category_id}`
+        )
+        if (!isCurrentRequest()) return
+        if (!categoryResponse.ok) {
+          throw new Error(`Category request failed with HTTP ${categoryResponse.status}`)
+        }
+        const category = await categoryResponse.json()
+        if (!isCurrentRequest()) return
+        this.catergory = category
+
+        const authResponse = await fetch(`${process.env.server_URL}/account/isUser`, {
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+        })
+        if (!isCurrentRequest()) return
+        if (authResponse.status === 401) {
+          this.myuser = ''
+        } else if (!authResponse.ok) {
+          throw new Error(`Session request failed with HTTP ${authResponse.status}`)
         } else {
-          this.cat.reverse()
+          const user = await authResponse.json()
+          if (!isCurrentRequest()) return
+          this.myuser = user
         }
-      }
-      await loadCategoryParents(this.item.category_id)
 
-      const registerTimeResponse = await fetch(
-        `${process.env.server_URL}/api/registerTime`
-      )
-      if (!registerTimeResponse.ok) {
-        throw new Error(`Register time request failed with HTTP ${registerTimeResponse.status}`)
-      }
-      this.isTimeRegister = await registerTimeResponse.json()
+        this.FirstImgMain =
+          product.imgs.length > 0 ? product.imgs[0] : this.default_no_photo
 
-      if (this.myuser && this.myuser.id) {
-        const registrationResponse = await fetch(
-          `${process.env.server_URL}/api/checkRegisterProduct?Product_id=${this.item.id}&User_id=${this.myuser.id}`,
-          {
-            credentials: 'include',
+        const visitedCategoryIds = new Set()
+        const loadCategoryParents = async (categoryId) => {
+          if (!isCurrentRequest()) return
+          if (visitedCategoryIds.has(categoryId)) {
+            throw new Error('Category hierarchy contains a cycle')
           }
-        )
-        if (!registrationResponse.ok) {
-          throw new Error(`Registration status request failed with HTTP ${registrationResponse.status}`)
-        }
-        this.userRegiter = await registrationResponse.json()
-      }
+          visitedCategoryIds.add(categoryId)
 
-      const registrationsResponse = await fetch(
-        `${process.env.server_URL}/api/getRegisters?id=${this.$route.query.id}`
-      )
-      if (!registrationsResponse.ok) {
-        throw new Error(`Registrations request failed with HTTP ${registrationsResponse.status}`)
+          const response = await fetch(
+            `${process.env.server_URL}/api/category?id=${categoryId}`
+          )
+          if (!isCurrentRequest()) return
+          if (!response.ok) {
+            throw new Error(`Category parent request failed with HTTP ${response.status}`)
+          }
+          const parentCategory = await response.json()
+          if (!isCurrentRequest()) return
+          this.cat.push(parentCategory)
+          if (parentCategory.parent != 0) {
+            await loadCategoryParents(parentCategory.parent)
+          } else {
+            this.cat.reverse()
+          }
+        }
+        await loadCategoryParents(product.category_id)
+        if (!isCurrentRequest()) return
+
+        const registerTimeResponse = await fetch(
+          `${process.env.server_URL}/api/registerTime`
+        )
+        if (!isCurrentRequest()) return
+        if (!registerTimeResponse.ok) {
+          throw new Error(`Register time request failed with HTTP ${registerTimeResponse.status}`)
+        }
+        const registerTime = await registerTimeResponse.json()
+        if (!isCurrentRequest()) return
+        this.isTimeRegister = registerTime
+
+        if (this.myuser && this.myuser.id) {
+          const registrationResponse = await fetch(
+            `${process.env.server_URL}/api/checkRegisterProduct?Product_id=${product.id}&User_id=${this.myuser.id}`,
+            {
+              credentials: 'include',
+            }
+          )
+          if (!isCurrentRequest()) return
+          if (!registrationResponse.ok) {
+            throw new Error(`Registration status request failed with HTTP ${registrationResponse.status}`)
+          }
+          const userRegistration = await registrationResponse.json()
+          if (!isCurrentRequest()) return
+          this.userRegiter = userRegistration
+        }
+
+        const registrationsResponse = await fetch(
+          `${process.env.server_URL}/api/getRegisters?id=${productId}`
+        )
+        if (!isCurrentRequest()) return
+        if (!registrationsResponse.ok) {
+          throw new Error(`Registrations request failed with HTTP ${registrationsResponse.status}`)
+        }
+        const registrations = await registrationsResponse.json()
+        if (!isCurrentRequest()) return
+        if (!Array.isArray(registrations)) {
+          throw new Error('Registrations response was not an array')
+        }
+        this.item.registrations = registrations
+      } catch (error) {
+        if (!isCurrentRequest()) return
+        console.error('Product page initialization failed:', error)
+        alert('بارگذاری آگهی با خطا مواجه شد')
       }
-      const registrations = await registrationsResponse.json()
-      if (!Array.isArray(registrations)) {
-        throw new Error('Registrations response was not an array')
-      }
-      this.item.registrations = registrations
-    } catch (error) {
-      console.error('Product page initialization failed:', error)
-      alert('بارگذاری آگهی با خطا مواجه شد')
-    }
-  },  components: {
+    },
+  },
+  mounted() {
+    this.loadProduct()
+  },
+  watch: {
+    '$route.query.id'() {
+      this.loadProduct()
+    },
+  },
+  components: {
     Item_option_Product,
     RateOrderOfAdvertisingSubBox,
     Map_navigation,
