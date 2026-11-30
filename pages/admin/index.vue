@@ -473,7 +473,8 @@ export default {
       this.$nuxt.$emit('showLoading', true)
       try {
         const response = await fetch(
-          `${process.env.server_URL}/api/RunMozaiede`
+          `${process.env.server_URL}/api/RunMozaiede`,
+          { credentials: 'include' }
         )
         if (!response.ok) {
           throw new Error(`Auction request failed with HTTP ${response.status}`)
