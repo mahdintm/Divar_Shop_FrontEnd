@@ -20,18 +20,19 @@
       </div>
       <b-button
         style="background-color: #a62626"
-        :disabled="!validPrice"
+        :disabled="!validPrice || isRegistrationSubmitting"
         class="mt-3"
         block
         @click="registerProduct"
-        >ثبت پیشنهاد</b-button
+        >{{ isRegistrationSubmitting ? 'در حال ثبت...' : 'ثبت پیشنهاد' }}</b-button
       >
       <b-button
         v-if="userRegiter"
+        :disabled="isRegistrationSubmitting"
         class="mt-3"
         block
         @click="disregisterProduct"
-        >حذف پیشنهاد</b-button
+        >{{ isRegistrationSubmitting ? 'در حال انجام...' : 'حذف پیشنهاد' }}</b-button
       >
     </b-modal>
     <!-- <div @click="backto">برگشت</div> -->
@@ -171,6 +172,7 @@ export default {
       fullUser: false,
       isTimeRegister: false,
       UserPrice: '',
+      isRegistrationSubmitting: false,
       productLoadRequestId: 0,
     }
   },
@@ -253,6 +255,8 @@ export default {
         }
     },
     async registerProduct() {
+      if (this.isRegistrationSubmitting) return
+      this.isRegistrationSubmitting = true
       try {
         const response = await fetch(
           `${process.env.server_URL}/api/RegisterProduct?Product_id=${this.item.id}&User_id=${this.myuser.id}&User_Price=${this.UserPrice}`,
@@ -273,9 +277,13 @@ export default {
       } catch (error) {
         console.error('Register product request failed:', error)
         alert('ثبت پیشنهاد با خطا مواجه شد')
+      } finally {
+        this.isRegistrationSubmitting = false
       }
     },
     async disregisterProduct() {
+      if (this.isRegistrationSubmitting) return
+      this.isRegistrationSubmitting = true
       try {
         const response = await fetch(
           `${process.env.server_URL}/api/removeRegisterProduct?Product_id=${this.item.id}&User_id=${this.myuser.id}`,
@@ -298,6 +306,8 @@ export default {
       } catch (error) {
         console.error('Remove registration request failed:', error)
         alert('حذف پیشنهاد با خطا مواجه شد')
+      } finally {
+        this.isRegistrationSubmitting = false
       }
     },
 
