@@ -327,7 +327,7 @@ export default {
       const product = await productResponse.json()
       this.catergory = categories
       this.adsData = product
-      this.ImageInsertInWeb = product.imgs
+      this.ImageInsertInWeb = [...product.imgs]
     } catch (error) {
       console.error("Admin form initialization failed:", error)
       alert("بارگذاری اطلاعات آگهی با خطا مواجه شد")
