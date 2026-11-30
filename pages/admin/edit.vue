@@ -193,6 +193,7 @@ export default {
       catergory: [],
       ImageInsertInWeb: [],
       ImageFiles: [],
+      uploadedImageFiles: [],
       isSubmitting: false,
       adsData: {
         category_id: '2',
@@ -248,7 +249,8 @@ export default {
           this.adsData.price &&
           this.adsData.title
         ) {
-          for await (const file of this.ImageFiles) {
+          for (const file of this.ImageFiles) {
+            if (this.uploadedImageFiles.includes(file)) continue
             var data = new FormData()
             data.append('files', file, file.name)
             const response = await fetch(
@@ -269,6 +271,7 @@ export default {
             this.adsData.imgs.push(
               `${process.env.server_cdn_URL}/upload/${result.name}`
             )
+            this.uploadedImageFiles.push(file)
           }
           this.adsData.date = Date.now()
           const response = await fetch(
