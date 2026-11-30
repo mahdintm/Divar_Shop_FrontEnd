@@ -86,7 +86,7 @@ export default {
               description.toLowerCase().indexOf(normalizedSearchTerm) >= 0
             )
           } else {
-            return String(p.code ?? '').match(searchTerm)
+            return String(p.code ?? '').includes(searchTerm)
           }
         } else {
           return p
