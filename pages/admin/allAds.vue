@@ -225,16 +225,10 @@ export default {
           if (result !== true) {
             throw new Error('Delete request returned an unsuccessful result')
           }
-          this.$root.$emit('updateProductCount')
-          const refreshResponse = await fetch(
-            `${process.env.server_URL}/api/products`
+          this.items = this.items.filter(
+            (product) => String(product.id) !== String(id)
           )
-          if (!refreshResponse.ok) {
-            throw new Error(
-              `Product list refresh failed with HTTP ${refreshResponse.status}`
-            )
-          }
-          this.items = await refreshResponse.json()
+          this.$root.$emit('updateProductCount')
         } catch (error) {
           console.error('Admin ad deletion failed:', error)
           alert('حذف آگهی با خطا مواجه شد')
