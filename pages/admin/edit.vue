@@ -171,7 +171,7 @@
         <div
           class="AddToCategoryBottunBox"
           style="background-color: #a7211b; color: white"
-          :aria-disabled="isSubmitting"
+          :aria-disabled="isSubmitting || isLoadingProduct"
           @click="SubmitAdvertising"
         >
           <lord-icon
@@ -179,7 +179,7 @@
             src="https://cdn.lordicon.com/ynwbvguu.json"
             trigger="morph"
           ></lord-icon>
-          <span>{{ isSubmitting ? 'در حال ثبت...' : 'ثبت نهایی' }}</span>
+          <span>{{ isLoadingProduct ? 'در حال بارگذاری...' : isSubmitting ? 'در حال ثبت...' : 'ثبت نهایی' }}</span>
         </div>
       </div>
     </div>
@@ -195,6 +195,8 @@ export default {
       ImageFiles: [],
       uploadedImageFiles: [],
       isSubmitting: false,
+      isLoadingProduct: false,
+      productLoadRequestId: 0,
       adsData: {
         category_id: '2',
         title: '',
@@ -237,8 +239,87 @@ export default {
         this.ImageFiles.push(file)
       }
     },
+    async loadProduct(productId) {
+      const requestId = ++this.productLoadRequestId
+      this.isLoadingProduct = true
+
+      this.ImageInsertInWeb.forEach((image) => {
+        if (typeof image === 'string' && image.startsWith('blob:')) {
+          URL.revokeObjectURL(image)
+        }
+      })
+      this.ImageInsertInWeb = []
+      this.ImageFiles = []
+      this.uploadedImageFiles = []
+      this.catergory = []
+      this.adsData = {
+        category_id: '2',
+        title: '',
+        description: '',
+        price: '',
+        date: '',
+        imgs: [],
+        options: [{ key: 'وضعیت', value: '' }],
+        active: false,
+        code: 0,
+      }
+
+      try {
+        if (typeof productId !== 'string' || productId.trim() === '') {
+          throw new Error('A product ID is required to edit an advertisement')
+        }
+
+        const [categoryResponse, productResponse] = await Promise.all([
+          fetch(`${process.env.server_URL}/api/category`),
+          fetch(`${process.env.server_URL}/api/product?id=${encodeURIComponent(productId)}`),
+        ])
+        if (requestId !== this.productLoadRequestId) return
+        if (!categoryResponse.ok) {
+          throw new Error(`Category request failed with HTTP ${categoryResponse.status}`)
+        }
+        if (!productResponse.ok) {
+          throw new Error(`Product request failed with HTTP ${productResponse.status}`)
+        }
+
+        const [categories, product] = await Promise.all([
+          categoryResponse.json(),
+          productResponse.json(),
+        ])
+        if (requestId !== this.productLoadRequestId) return
+        if (!Array.isArray(categories)) {
+          throw new Error('Category response was not an array')
+        }
+        if (
+          !product ||
+          typeof product !== 'object' ||
+          Array.isArray(product) ||
+          String(product.id) !== String(productId) ||
+          !Array.isArray(product.imgs) ||
+          !Array.isArray(product.options)
+        ) {
+          throw new Error('Product response was invalid for the requested ID')
+        }
+
+        this.catergory = categories
+        this.adsData = {
+          ...product,
+          active: Number(product.active) === 1,
+          imgs: [...product.imgs],
+          options: [...product.options],
+        }
+        this.ImageInsertInWeb = [...product.imgs]
+      } catch (error) {
+        if (requestId !== this.productLoadRequestId) return
+        console.error('Admin form initialization failed:', error)
+        alert('بارگذاری اطلاعات آگهی با خطا مواجه شد')
+      } finally {
+        if (requestId === this.productLoadRequestId) {
+          this.isLoadingProduct = false
+        }
+      }
+    },
     async SubmitAdvertising() {
-      if (this.isSubmitting) return
+      if (this.isSubmitting || this.isLoadingProduct) return
       this.isSubmitting = true
       try {
         if (
@@ -305,6 +386,7 @@ export default {
     },
   },
   beforeDestroy() {
+    this.productLoadRequestId += 1
     this.ImageInsertInWeb.forEach((image) => {
       if (typeof image === 'string' && image.startsWith('blob:')) {
         URL.revokeObjectURL(image)
@@ -312,26 +394,20 @@ export default {
     })
   },
   async mounted() {
-    try {
-      const categoryResponse = await fetch(`${process.env.server_URL}/api/category`)
-      if (!categoryResponse.ok) {
-        throw new Error(`Category request failed with HTTP ${categoryResponse.status}`)
+    await this.loadProduct(this.$route.query.id)
+  },
+  watch: {
+    '$route.query.id'(newId, oldId) {
+      if (newId !== oldId) {
+        this.loadProduct(newId)
       }
-      const categories = await categoryResponse.json()
-      const productResponse = await fetch(
-        `${process.env.server_URL}/api/product?id=${this.$route.query.id}`
-      )
-      if (!productResponse.ok) {
-        throw new Error(`Product request failed with HTTP ${productResponse.status}`)
-      }
-      const product = await productResponse.json()
-      this.catergory = categories
-      this.adsData = { ...product, active: Number(product.active) === 1 }
-      this.ImageInsertInWeb = [...product.imgs]
-    } catch (error) {
-      console.error("Admin form initialization failed:", error)
-      alert("بارگذاری اطلاعات آگهی با خطا مواجه شد")
+    },
+  },
+  beforeRouteUpdate(to, from, next) {
+    if (this.isSubmitting) {
+      return next(false)
     }
+    return next()
   },
 }
 </script>
