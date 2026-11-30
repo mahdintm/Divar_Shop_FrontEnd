@@ -122,8 +122,8 @@
         </select>
         <span>وضعیت آگهی</span>
         <select v-model="adsData.active">
-          <option value="true">فعال</option>
-          <option value="false">غیرفعال</option>
+          <option :value="true">فعال</option>
+          <option :value="false">غیرفعال</option>
         </select>
 
         <span>مشخصات</span>
@@ -326,7 +326,7 @@ export default {
       }
       const product = await productResponse.json()
       this.catergory = categories
-      this.adsData = product
+      this.adsData = { ...product, active: Number(product.active) === 1 }
       this.ImageInsertInWeb = [...product.imgs]
     } catch (error) {
       console.error("Admin form initialization failed:", error)
