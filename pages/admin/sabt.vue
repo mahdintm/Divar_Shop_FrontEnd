@@ -122,8 +122,8 @@
         </select>
         <span>وضعیت آگهی</span>
         <select v-model="adsData.active">
-          <option value="true">فعال</option>
-          <option value="false">غیرفعال</option>
+          <option :value="true">فعال</option>
+          <option :value="false">غیرفعال</option>
         </select>
 
         <span>مشخصات</span>
