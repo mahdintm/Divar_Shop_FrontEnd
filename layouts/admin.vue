@@ -136,6 +136,7 @@ export default {
       auth: false,
       loading: false,
       login_check_interval: false,
+      isLayoutActive: true,
       myuser: '',
       default_profile: `${process.env.server_cdn_URL}/private/img/user.png`,
       products: '',
@@ -271,6 +272,7 @@ export default {
     })
 
     await check_login(this)
+    if (!this.isLayoutActive) return
     if (!this.login_check_interval) {
       this.login_check_interval = setInterval(async () => {
         if (this.auth) {
@@ -280,6 +282,7 @@ export default {
     }
   },
   beforeDestroy() {
+    this.isLayoutActive = false
     if (this.login_check_interval) {
       clearInterval(this.login_check_interval)
       this.login_check_interval = false
