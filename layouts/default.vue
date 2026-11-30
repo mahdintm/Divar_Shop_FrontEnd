@@ -33,6 +33,7 @@ export default {
       auth: false,
       loading: false,
       login_check_interval: false,
+      logoutHandler: null,
     }
   },
   methods: {
@@ -84,16 +85,17 @@ export default {
         }
       }
     }
-    this.$nuxt.$on('logout', async () => {
+    this.logoutHandler = async () => {
       await fetch(`${process.env.server_URL}/account/logout`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
       })
-      this.$nuxt.$off('logout')
+      this.$nuxt.$off('logout', this.logoutHandler)
       await this.$router.push('/login')
       window.location.reload(true)
-    })
+    }
+    this.$nuxt.$on('logout', this.logoutHandler)
     this.$nextTick(() => {
       this.$nuxt.$loading.start()
       setTimeout(() => this.$nuxt.$loading.finish(), 500)
@@ -113,6 +115,10 @@ export default {
     if (this.login_check_interval) {
       clearInterval(this.login_check_interval)
       this.login_check_interval = false
+    }
+    if (this.logoutHandler) {
+      this.$nuxt.$off('logout', this.logoutHandler)
+      this.logoutHandler = null
     }
   },
 }
