@@ -524,7 +524,8 @@ export default {
 
     try {
       const timeResponse = await fetch(
-        `${process.env.server_URL}/api/getRegisterTime`
+        `${process.env.server_URL}/api/getRegisterTime`,
+        { credentials: 'include' }
       )
       if (!timeResponse.ok) {
         throw new Error(
